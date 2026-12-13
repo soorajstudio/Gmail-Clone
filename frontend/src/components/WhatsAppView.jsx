@@ -26,6 +26,7 @@ const MAILCHAT_WALLPAPER_BG = {
 export default function WhatsAppView({
   emails,
   user,
+  exiting,
   onExitMessenger,
   onOpenAndMarkRead,
   onToggleStar,
@@ -182,12 +183,16 @@ export default function WhatsAppView({
     .toUpperCase();
 
   return (
-    <div className="h-screen w-screen bg-white flex overflow-hidden">
+    <div
+      className={`h-screen w-screen bg-white flex overflow-hidden ${
+        exiting ? "anim-mailchat-exit" : "anim-mailchat-shell"
+      }`}
+    >
       {/* Full-Screen MailChat 2-Pane Window */}
       <div className="w-full h-full bg-white flex overflow-hidden">
         {/* LEFT PANE: One Chat Row Per Account */}
         <aside
-          className={`w-full md:w-[380px] lg:w-[420px] border-r border-[#eceff1] flex flex-col bg-white shrink-0 ${
+          className={`anim-mailchat-left w-full md:w-[380px] lg:w-[420px] border-r border-[#eceff1] flex flex-col bg-white shrink-0 ${
             activeConv ? "hidden md:flex" : "flex"
           }`}
         >
@@ -355,7 +360,7 @@ export default function WhatsAppView({
 
         {/* RIGHT PANE: Full Account Conversation Thread */}
         <section
-          className={`flex-1 flex flex-col min-w-0 ${
+          className={`anim-mailchat-right flex-1 flex flex-col min-w-0 ${
             activeConv ? "flex" : "hidden md:flex"
           }`}
         >

@@ -824,15 +824,32 @@ function toggleMessengerMode(enable) {
   const popupOverlay = document.querySelector("#wa-popup-overlay");
 
   if (enable) {
-    header.style.display = "none";
-    workspace.style.display = "none";
-    waView.style.display = "flex";
-    renderWhatsAppView("");
+    header.classList.remove("anim-gmail-expand");
+    workspace.classList.remove("anim-gmail-expand");
+    header.classList.add("anim-gmail-compress");
+    workspace.classList.add("anim-gmail-compress");
+    setTimeout(() => {
+      header.style.display = "none";
+      workspace.style.display = "none";
+      header.classList.remove("anim-gmail-compress");
+      workspace.classList.remove("anim-gmail-compress");
+      waView.classList.remove("anim-mailchat-exit");
+      waView.style.display = "flex";
+      renderWhatsAppView("");
+      document.querySelector("#wa-left-pane")?.classList.add("anim-mailchat-left");
+      document.querySelector("#wa-right-pane")?.classList.add("anim-mailchat-right");
+    }, 240);
   } else {
-    waView.style.display = "none";
-    popupOverlay.style.display = "none";
-    header.style.display = "flex";
-    workspace.style.display = "flex";
+    waView.classList.add("anim-mailchat-exit");
+    setTimeout(() => {
+      waView.style.display = "none";
+      waView.classList.remove("anim-mailchat-exit");
+      popupOverlay.style.display = "none";
+      header.style.display = "flex";
+      workspace.style.display = "flex";
+      header.classList.add("anim-gmail-expand");
+      workspace.classList.add("anim-gmail-expand");
+    }, 220);
   }
 }
 

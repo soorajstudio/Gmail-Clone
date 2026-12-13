@@ -10,6 +10,7 @@ import WhatsAppView from "./components/WhatsAppView";
 export default function App() {
   const [user, setUser] = useState(null);
   const [messengerMode, setMessengerMode] = useState(false);
+  const [morphPhase, setMorphPhase] = useState("idle"); // idle | compressing | expanding
   const [mailbox, setMailbox] = useState("inbox");
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState("primary");
@@ -233,13 +234,30 @@ export default function App() {
     }
   };
 
+  const handleEnterMailChat = () => {
+    setMorphPhase("compressing");
+    setTimeout(() => {
+      setMessengerMode(true);
+      setMorphPhase("idle");
+    }, 240);
+  };
+
+  const handleExitMailChat = () => {
+    setMorphPhase("expanding");
+    setTimeout(() => {
+      setMessengerMode(false);
+      setMorphPhase("idle");
+    }, 220);
+  };
+
   if (messengerMode) {
     return (
       <>
         <WhatsAppView
           emails={emails}
           user={user}
-          onExitMessenger={() => setMessengerMode(false)}
+          exiting={morphPhase === "expanding"}
+          onExitMessenger={handleExitMailChat}
           onOpenAndMarkRead={(em) => handleToggleRead(em, true)}
           onToggleStar={handleToggleStar}
           onArchive={handleArchive}
@@ -263,12 +281,16 @@ export default function App() {
   }
 
   return (
-    <div className="h-screen flex flex-col bg-[#f6f8fc] overflow-hidden">
+    <div
+      className={`h-screen flex flex-col bg-[#f6f8fc] overflow-hidden ${
+        morphPhase === "compressing" ? "anim-gmail-compress" : "anim-gmail-expand"
+      }`}
+    >
       <Header
         user={user}
         searchQuery={searchQuery}
         messengerMode={messengerMode}
-        onToggleMessengerMode={() => setMessengerMode((prev) => !prev)}
+        onToggleMessengerMode={handleEnterMailChat}
         onSearchSubmit={handleSearch}
         onToggleSidebar={() => {
           if (window.innerWidth < 768) {

@@ -182,12 +182,9 @@ export default function WhatsAppView({
     .toUpperCase();
 
   return (
-    <div className="h-screen w-screen bg-[#f6f8fc] relative flex items-center justify-center overflow-hidden">
-      {/* Subtle Gmail blue-tinted top strip */}
-      <div className="hidden md:block absolute top-0 left-0 right-0 h-[127px] bg-[#d3e3fd] z-0" />
-
-      {/* Main MailChat 2-Pane Window */}
-      <div className="relative z-10 w-full h-full md:w-[calc(100%-38px)] md:max-w-[1600px] md:h-[calc(100vh-38px)] bg-white md:rounded-2xl md:shadow-[0_6px_18px_rgba(11,20,26,0.1)] flex overflow-hidden border border-[#e1e3e1]">
+    <div className="h-screen w-screen bg-white flex overflow-hidden">
+      {/* Full-Screen MailChat 2-Pane Window */}
+      <div className="w-full h-full bg-white flex overflow-hidden">
         {/* LEFT PANE: One Chat Row Per Account */}
         <aside
           className={`w-full md:w-[380px] lg:w-[420px] border-r border-[#eceff1] flex flex-col bg-white shrink-0 ${

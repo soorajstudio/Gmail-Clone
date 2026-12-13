@@ -1,0 +1,149 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <title>{% block title %}Gmail{% endblock %}</title>
+      <script src="https://cdn.ckeditor.com/ckeditor5/24.0.0/balloon/ckeditor.js"></script>
+      <link rel="preconnect" href="https://fonts.googleapis.com">
+      <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+      <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+      <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+      <link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.5.0/css/all.css" integrity="sha384-B4dIYHKNBt8Bc12p+WXckhzcICo0wtJAoU8YZTY5qE0Id1GSseTk6S+L3BlXeVIU" crossorigin="anonymous">
+      <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.4.1/css/bootstrap.min.css" integrity="sha384-Vkoo8x4CGsO3+Hhxv8T/Q5PaXtkKtu6ug5TOeNV6gBiFeWPGFN9MuhOf23Q9Ifjh" crossorigin="anonymous">
+      <link rel="stylesheet" href="{% static 'mail/styles.css' %}">
+      <link rel="shortcut icon" href="https://ssl.gstatic.com/ui/v1/icons/mail/rfr/gmail.ico">
+    </head>
+    <body>
+      {% if user.is_authenticated %}
+      <div class="overlay"></div>
+
+      <!-- Top Gmail Header -->
+      <header class="gmail-header">
+        <div class="gmail-header-left">
+          <button type="button" id="sidebarCollapse" class="gmail-icon-btn" title="Main menu">
+            <span class="material-symbols-outlined">menu</span>
+          </button>
+          <a class="gmail-brand" href="#inbox" onclick="load_mailbox('inbox'); return false;">
+            <img src="https://ssl.gstatic.com/ui/v1/icons/mail/rfr/logo_gmail_lockup_default_1x_r2.png" srcset="https://ssl.gstatic.com/ui/v1/icons/mail/rfr/logo_gmail_lockup_default_1x_r2.png 1x, https://ssl.gstatic.com/ui/v1/icons/mail/rfr/logo_gmail_lockup_default_2x_r2.png 2x" alt="Gmail" height="40">
+          </a>
+        </div>
+
+        <form class="srch-form" role="search">
+          <div class="srchbar">
+            <button id="button-addon4" type="submit" class="gmail-icon-btn srch_btn" title="Search">
+              <span class="material-symbols-outlined">search</span>
+            </button>
+            <input type="search" placeholder="Search mail" aria-label="Search mail" class="srch-inp">
+            <button type="button" class="gmail-icon-btn srch-filter-btn" title="Show search options">
+              <span class="material-symbols-outlined">tune</span>
+            </button>
+          </div>
+        </form>
+
+        <div class="gmail-header-right">
+          <button type="button" class="gmail-icon-btn d-none d-md-inline-flex" title="Support">
+            <span class="material-symbols-outlined">help</span>
+          </button>
+          <button type="button" class="gmail-icon-btn d-none d-md-inline-flex" title="Settings">
+            <span class="material-symbols-outlined">settings</span>
+          </button>
+          <button type="button" class="gmail-icon-btn d-none d-sm-inline-flex" title="Google apps">
+            <span class="material-symbols-outlined">apps</span>
+          </button>
+          <div class="dropdown dropdown-user">
+            <a class="dropdown-toggle text-decoration-none" href="#" id="dropdownMenuButton" data-toggle="dropdown" title="{{ request.user.first_name }} {{ request.user.last_name }} ({{ request.user.email }})">
+              <span class="user-icon rounded-circle text-white"></span>
+            </a>
+            <div class="dropdown-menu dropdown-menu-right shadow border-0 p-4 gmail-account-menu" aria-labelledby="dropdownMenuButton">
+              <div class="text-center">
+                <span class="user-icon user-icon-large rounded-circle text-white"></span>
+                <h6 class="username mt-2 mb-0 font-weight-medium">{{ request.user.first_name }} {{ request.user.last_name }}</h6>
+                <small class="text-muted">{{ request.user.email }}</small>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Workspace Body -->
+      <div class="gmail-workspace">
+        <!-- Left Sidebar -->
+        <aside id="sidebar">
+          <div class="compose-btn-wrap">
+            <button type="button" id="compose" class="gmail-compose-btn">
+              <span class="material-symbols-outlined">edit</span>
+              <span class="compose-label">Compose</span>
+            </button>
+          </div>
+          <ul class="nav nav-sidebar flex-column">
+            <li class="nav-item">
+              <a class="nav-link active" id="inbox">
+                <span class="material-symbols-outlined nav-icon">inbox</span>
+                <span class="nav-label">Inbox</span>
+                <span class="nav-count" id="inbox-unread-count"></span>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" id="starred">
+                <span class="material-symbols-outlined nav-icon">star</span>
+                <span class="nav-label">Starred</span>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" id="sent">
+                <span class="material-symbols-outlined nav-icon">send</span>
+                <span class="nav-label">Sent</span>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" id="archive">
+                <span class="material-symbols-outlined nav-icon">inventory_2</span>
+                <span class="nav-label">Archived</span>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" id="trash">
+                <span class="material-symbols-outlined nav-icon">delete</span>
+                <span class="nav-label">Trash</span>
+              </a>
+            </li>
+          </ul>
+        </aside>
+
+        <!-- Main Rounded Content Card -->
+        <main class="main">
+          <div class="gmail-card">
+            {% block body %}
+            {% endblock %}
+          </div>
+        </main>
+      </div>
+
+      <!-- Bottom-left Gmail Toast -->
+      <div class="toast gmail-toast hideToast" id="myToast">
+        <div class="toast-body d-flex align-items-center justify-content-between">
+          <span id="head"></span>
+          <button type="button" class="ml-3 close text-white" data-dismiss="toast">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+      </div>
+      {% else %}
+      <div class="container-fluid">
+        {% block unauthenticated %}{% endblock %}
+      </div>
+      {% endif %}
+
+      <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js" integrity="sha384-DfXdz2htPH0lsSSs5nCTpuj/zy4C+OGpamoFVy38MVBnE+IbbVYUew+OrCXaRkfj" crossorigin="anonymous"></script>
+      <script src="https://cdn.jsdelivr.net/npm/popper.js@1.16.1/dist/umd/popper.min.js" integrity="sha384-9/reFTGAW83EW2RDu2S0VKaIzap3H66lZH81PoYlFhbGU+6BZp6G7niu735Sk7lN" crossorigin="anonymous"></script>
+      <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js" integrity="sha384-B4gt1jrGC7Jh4AgTPSdUtOBvfO8shuf57BaghqFfPlYxofvL8/KUEfYiJOMMV+rV" crossorigin="anonymous"></script>
+      {{ request.user.email|json_script:"user_email" }}
+      {{ request.user.first_name|json_script:"first_name" }}
+      {{ request.user.last_name|json_script:"last_name" }}
+      {% block script %}
+      {% endblock %}
+    </body>
+</html>

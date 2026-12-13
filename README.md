@@ -1,15 +1,16 @@
 # Gmail-Clone
 
 <p align="center">
+  <img src="https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React" />
+  <img src="https://img.shields.io/badge/Vite-Frontend-646CFF?style=flat-square&logo=vite&logoColor=white" alt="Vite" />
+  <img src="https://img.shields.io/badge/Tailwind%20CSS-v4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind CSS" />
   <img src="https://img.shields.io/badge/Django-3.1.4-092E20?style=flat-square&logo=django" alt="Django" />
   <img src="https://img.shields.io/badge/Python-3.11-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python" />
-  <img src="https://img.shields.io/badge/JavaScript-ES6-F7DF1E?style=flat-square&logo=javascript&logoColor=black" alt="JavaScript" />
-  <img src="https://img.shields.io/badge/Bootstrap-4.5-7952B3?style=flat-square&logo=bootstrap&logoColor=white" alt="Bootstrap" />
   <img src="https://img.shields.io/badge/SQLite-Database-003B57?style=flat-square&logo=sqlite&logoColor=white" alt="SQLite" />
   <img src="https://img.shields.io/badge/License-MIT-yellow?style=flat-square" alt="License" />
 </p>
 
-**Gmail-Clone** is a single-page webmail application built with Django, Vanilla JavaScript, and Material 3–inspired styling. It delivers a modern Gmail-style inbox experience with instant folder switching, rich-text composing, threaded reply history, search, and full mobile responsiveness—with no login barrier required out of the box.
+**Gmail-Clone** is a full-stack webmail application powered by a **React + Vite + Tailwind CSS** frontend and a **Django** JSON REST API backend. It delivers a modern Material 3 Gmail experience with instant folder switching, bulk selection actions, floating compose/reply modals, threaded reply history, search, and full mobile responsiveness—with zero-config auto-login.
 
 ---
 
@@ -29,11 +30,11 @@
 
 ## ✨ Features
 
-- 📥 **Modern Gmail UI** - Rounded workspace layout (`#f6f8fc`), pill-shaped Compose button, unread/read row styling, and **Primary / Promotions / Social** inbox tabs.
-- ✉️ **Floating Compose Modal** - Bottom-right Gmail compose window with CKEditor rich-text editing, minimize/close controls, and Reply / Forward support.
-- 📂 **Complete Mailbox Management** - Switch seamlessly between **Inbox**, **Starred**, **Sent**, **Archived**, and **Trash** with hover action buttons and toast notifications.
+- 📥 **Modern Gmail UI (React + Tailwind)** - Rounded workspace layout (`#f6f8fc`), pill-shaped Compose button, unread/read row styling, and **Primary / Promotions / Social** inbox tabs.
+- ☑️ **Bulk Selection & Hover Actions** - Select all or individual emails for bulk Archive, Delete, and Mark as Read, plus quick row hover actions.
+- ✉️ **Floating Compose Modal** - Bottom-right Gmail compose window with minimize, fullscreen expand, discard, and **Reply / Forward** support.
+- 📂 **Complete Mailbox Management** - Switch seamlessly between **Inbox**, **Starred**, **Sent**, **Archived**, and **Trash** with toast notifications.
 - 🔍 **Instant Search** - Search emails by sender name, email address, subject, or body content via Django `Q` queries.
-- 🔄 **SPA Navigation** - Smooth client-side routing powered by the Browser History API (`pushState` / `popstate`).
 - 📱 **Mobile Responsive** - Adapts automatically to phones with a slide-out sidebar drawer and 2-row Gmail mobile email cards.
 - ⚡ **Zero-Config Auto-Login** - Opens directly into the pre-seeded inbox (`soorajms@gamil.com`) with realistic multi-turn reply threads.
 
@@ -42,15 +43,14 @@
 ## 🛠️ Tech Stack & Languages Used
 
 ### Languages
-- **Python 3.11** — Backend views, ORM models, URL routing, and auto-login logic (`mail/`, `project3/`, `manage.py`)
-- **JavaScript (ES6+)** — Single-page inbox rendering, Fetch API calls, History API routing, and compose modal (`mail/static/mail/inbox.js`)
-- **HTML5 / Django Templates** — Semantic markup and template inheritance (`mail/templates/`)
-- **CSS3** — Material 3 Gmail styling, Flexbox/Grid, and mobile responsiveness (`mail/static/mail/styles.css`)
+- **JavaScript (ES6+ / JSX)** — React components, state management, and Fetch API integration (`frontend/src/`)
+- **Python 3.11** — Django views, ORM models, URL routing, and JSON APIs (`mail/`, `project3/`, `manage.py`)
+- **HTML5 & CSS3 (Tailwind CSS v4)** — Responsive Gmail layout, Material 3 styling, and mobile breakpoints (`frontend/`)
 - **SQL (SQLite)** — Local relational database for users and emails (`db.sqlite3`)
 
 ### Frameworks & Libraries
+- **Frontend**: React, Vite, Tailwind CSS v4, Lucide Icons (`lucide-react`)
 - **Backend**: Django 3.1.4, Gunicorn, WhiteNoise
-- **Frontend**: Bootstrap 4.5, Material Symbols Outlined, CKEditor 5 (Balloon)
 
 ---
 
@@ -62,30 +62,29 @@ Gmail-Clone/
 │   └── screenshots/
 │       ├── gmail-desktop.png
 │       └── gmail-mobile.png
-├── mail/                         # Main Django application
-│   ├── migrations/               # Database schema migrations
-│   ├── static/mail/
-│   │   ├── inbox.js              # SPA client-side logic & API calls
-│   │   └── styles.css            # Gmail desktop & mobile styles
-│   ├── templates/
-│   │   ├── 404.html
-│   │   └── mail/
-│   │       ├── inbox.html        # Inbox & floating compose modal
-│   │       └── layout.html       # Base Gmail shell (header, sidebar)
-│   ├── admin.py
-│   ├── apps.py
+├── frontend/                     # React + Vite + Tailwind CSS frontend
+│   ├── src/
+│   │   ├── components/
+│   │   │   ├── ComposeModal.jsx  # Floating compose / reply / forward modal
+│   │   │   ├── EmailDetail.jsx   # Email reading pane
+│   │   │   ├── EmailList.jsx     # Toolbar, tabs, bulk actions & rows
+│   │   │   ├── Header.jsx        # Top bar, search & account menu
+│   │   │   └── Sidebar.jsx       # Collapsible nav & mobile drawer
+│   │   ├── utils/emailHelpers.js
+│   │   ├── App.jsx
+│   │   └── index.css
+│   ├── index.html
+│   ├── package.json
+│   └── vite.config.js            # Vite proxy to Django (/api, /emails)
+├── mail/                         # Django backend app & JSON API
+│   ├── migrations/
 │   ├── models.py                 # User & Email models
-│   ├── tests.py
-│   ├── urls.py                   # App & API routes
-│   └── views.py                  # Views & JSON endpoints
+│   ├── urls.py                   # API routes (/api/me, /emails/*)
+│   └── views.py                  # JSON endpoints & auto-login
 ├── project3/                     # Django project configuration
-│   ├── asgi.py
-│   ├── settings.py
-│   ├── urls.py
-│   └── wsgi.py
 ├── db.sqlite3                    # Pre-seeded SQLite database
-├── manage.py                     # Django CLI entry point
-├── requirements.txt              # Python dependencies
+├── manage.py
+├── requirements.txt
 └── README.md
 ```
 
@@ -99,7 +98,7 @@ git clone https://github.com/soorajstudio/Gmail-Clone.git
 cd Gmail-Clone
 ```
 
-### 2. Create a virtual environment & install dependencies
+### 2. Start Backend (Django API)
 ```bash
 python -m venv .venv
 # Windows:
@@ -108,14 +107,17 @@ python -m venv .venv
 # source .venv/bin/activate
 
 pip install -r requirements.txt
-```
-
-### 3. Start the Django server
-```bash
 python manage.py runserver
 ```
 
-Open [http://127.0.0.1:8000](http://127.0.0.1:8000) in your browser.
+### 3. Start Frontend (React + Vite)
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open [http://127.0.0.1:5173](http://127.0.0.1:5173) in your browser.
 
 ---
 

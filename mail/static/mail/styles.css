@@ -1406,6 +1406,37 @@ body {
   animation: mailchatFoldOut 240ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
+/* Third Pane: MailChat Email Detail Inspector */
+.wa-detail-pane {
+  width: 420px;
+  min-width: 340px;
+  background: #ffffff;
+  border-left: 1px solid #eceff1;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+
+.wa-detail-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+}
+
+.wa-msg-bubble.active-bubble {
+  box-shadow: 0 0 0 2px #0b57d0;
+}
+
+@media (max-width: 992px) {
+  .wa-detail-pane {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    min-width: 0;
+    z-index: 1200;
+  }
+}
+
 @media (max-width: 768px) {
   .wa-top-strip {
     display: none;

@@ -38,7 +38,7 @@ export default function WhatsAppView({
   const [filterText, setFilterText] = useState("");
   const [chatFilter, setChatFilter] = useState("all"); // all | unread | starred
   const [activeContactEmail, setActiveContactEmail] = useState(null);
-  const [expandedIds, setExpandedIds] = useState({});
+  const [selectedMessageId, setSelectedMessageId] = useState(null);
   const [replyText, setReplyText] = useState("");
   const [sendingReply, setSendingReply] = useState(false);
 
@@ -144,19 +144,18 @@ export default function WhatsAppView({
   const activeConv =
     conversations.find((c) => c.contactEmail === activeContactEmail) || null;
 
+  const selectedMessage =
+    activeConv?.messages.find((m) => m.id === selectedMessageId) || null;
+
   const handleOpenConversation = (conv) => {
     setActiveContactEmail(conv.contactEmail);
-    setExpandedIds({});
+    setSelectedMessageId(null);
     setReplyText("");
     conv.messages.forEach((m) => {
       if (!m.read && !m.isSentByMe) {
         onOpenAndMarkRead(m);
       }
     });
-  };
-
-  const toggleBubbleExpand = (id) => {
-    setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
   const handleSendReply = async (e) => {
@@ -460,13 +459,13 @@ export default function WhatsAppView({
                 </div>
               </div>
 
-              {/* Chat Messages Area (Subject-only until clicked) */}
+              {/* Chat Messages Area (Subject-only bubbles; click to open in 3rd pane) */}
               <div
                 style={MAILCHAT_WALLPAPER_BG}
-                className="flex-1 overflow-y-auto px-4 md:px-14 py-5 space-y-2.5"
+                className="flex-1 overflow-y-auto px-4 md:px-8 py-5 space-y-2.5"
               >
                 {activeConv.messages.map((msg) => {
-                  const isExpanded = !!expandedIds[msg.id];
+                  const isActiveMsg = selectedMessageId === msg.id;
                   const subj =
                     msg.subject && msg.subject.length > 0
                       ? msg.subject
@@ -480,44 +479,30 @@ export default function WhatsAppView({
                       }`}
                     >
                       <div
-                        onClick={() => toggleBubbleExpand(msg.id)}
-                        className={`rounded-2xl px-4 py-2.5 shadow-2xs max-w-[85%] md:max-w-[75%] cursor-pointer transition-colors ${
+                        onClick={() =>
+                          setSelectedMessageId((prev) =>
+                            prev === msg.id ? null : msg.id
+                          )
+                        }
+                        className={`rounded-2xl px-4 py-2.5 shadow-2xs max-w-[85%] cursor-pointer transition-all ${
                           msg.isSentByMe
-                            ? "bg-[#d3e3fd] text-[#001d35] rounded-tr-none hover:bg-[#c2d9fc]"
-                            : "bg-white border border-[#e1e3e1] text-[#1f1f1f] rounded-tl-none hover:border-[#0b57d0]/50"
+                            ? `bg-[#d3e3fd] text-[#001d35] rounded-tr-none hover:bg-[#c2d9fc] ${
+                                isActiveMsg ? "ring-2 ring-[#0b57d0]" : ""
+                              }`
+                            : `bg-white border text-[#1f1f1f] rounded-tl-none hover:border-[#0b57d0]/60 ${
+                                isActiveMsg
+                                  ? "border-[#0b57d0] ring-2 ring-[#0b57d0]/30"
+                                  : "border-[#e1e3e1]"
+                              }`
                         }`}
                       >
                         <div className="text-[14px] font-medium">{subj}</div>
-
-                        {isExpanded ? (
-                          <div
-                            className={`mt-2 pt-2 border-t ${
-                              msg.isSentByMe
-                                ? "border-[#b4cdf8]"
-                                : "border-[#eceff1]"
-                            }`}
-                          >
-                            <div
-                              className="text-[14px] leading-relaxed space-y-2 [&_blockquote]:border-l-2 [&_blockquote]:border-[#0b57d0] [&_blockquote]:pl-2.5 [&_blockquote]:text-[#5f6368] [&_blockquote]:text-xs [&_blockquote]:my-2"
-                              dangerouslySetInnerHTML={{ __html: msg.body }}
-                            />
-                            <div className="mt-2 flex items-center justify-between gap-4 text-[11px] opacity-75">
-                              <span>
-                                {msg.isSentByMe
-                                  ? `To: ${(msg.recipients || []).join(", ")}`
-                                  : `From: ${msg.sender}`}
-                              </span>
-                              <span>{msg.timestamp}</span>
-                            </div>
-                          </div>
-                        ) : (
-                          <div className="mt-1 flex items-center justify-end gap-1 text-[11px] opacity-75">
-                            <span>{formatReadableDate(msg.timestamp)}</span>
-                            {msg.isSentByMe && (
-                              <CheckCheck className="w-3.5 h-3.5 text-[#0b57d0]" />
-                            )}
-                          </div>
-                        )}
+                        <div className="mt-1 flex items-center justify-end gap-1 text-[11px] opacity-75">
+                          <span>{formatReadableDate(msg.timestamp)}</span>
+                          {msg.isSentByMe && (
+                            <CheckCheck className="w-3.5 h-3.5 text-[#0b57d0]" />
+                          )}
+                        </div>
                       </div>
                     </div>
                   );
@@ -560,6 +545,102 @@ export default function WhatsAppView({
             </>
           )}
         </section>
+
+        {/* THIRD PANE: Detailed Email View */}
+        {selectedMessage && (
+          <aside className="anim-mailchat-right fixed inset-0 z-30 lg:static lg:z-auto w-full lg:w-[420px] xl:w-[460px] bg-white border-l border-[#eceff1] flex flex-col shrink-0">
+            <div className="h-[59px] px-4 bg-[#f2f6fc] border-b border-[#eceff1] flex items-center justify-between shrink-0">
+              <span className="font-medium text-sm text-[#1f1f1f]">
+                Email Details
+              </span>
+              <div className="flex items-center gap-1 text-[#444746]">
+                <button
+                  type="button"
+                  onClick={() => onToggleStar(selectedMessage)}
+                  className="w-8 h-8 rounded-full hover:bg-black/[0.06] flex items-center justify-center cursor-pointer"
+                  title="Star"
+                >
+                  <Star
+                    className={`w-4 h-4 ${
+                      selectedMessage.starred
+                        ? "fill-[#f4b400] text-[#f4b400]"
+                        : ""
+                    }`}
+                  />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onArchive(selectedMessage);
+                    setSelectedMessageId(null);
+                  }}
+                  className="w-8 h-8 rounded-full hover:bg-black/[0.06] flex items-center justify-center cursor-pointer"
+                  title="Archive"
+                >
+                  <Archive className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onDelete(selectedMessage);
+                    setSelectedMessageId(null);
+                  }}
+                  className="w-8 h-8 rounded-full hover:bg-black/[0.06] flex items-center justify-center cursor-pointer"
+                  title="Delete"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedMessageId(null)}
+                  className="w-8 h-8 rounded-full hover:bg-black/[0.06] flex items-center justify-center cursor-pointer"
+                  title="Close details"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-5">
+              <h3 className="text-lg font-medium text-[#1f1f1f] mb-4">
+                {selectedMessage.subject || "(no subject)"}
+              </h3>
+
+              <div className="flex items-center gap-3 pb-4 mb-4 border-b border-[#eceff1]">
+                <div
+                  style={{
+                    backgroundColor: getAvatarColor(selectedMessage.sender),
+                  }}
+                  className="w-10 h-10 rounded-full text-white font-medium flex items-center justify-center shrink-0"
+                >
+                  {(selectedMessage.username || selectedMessage.sender)
+                    .charAt(0)
+                    .toUpperCase()}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="text-sm font-medium text-[#1f1f1f] truncate">
+                    {selectedMessage.username || selectedMessage.sender}
+                  </div>
+                  <div className="text-xs text-[#5f6368] truncate">
+                    From: {selectedMessage.sender}
+                  </div>
+                  <div className="text-xs text-[#5f6368] truncate">
+                    To: {(selectedMessage.recipients || []).join(", ")}
+                  </div>
+                </div>
+              </div>
+
+              <div className="text-xs text-[#5f6368] mb-4">
+                {selectedMessage.timestamp}
+              </div>
+
+              <div
+                className="text-[14px] leading-relaxed text-[#1f1f1f] space-y-2 [&_blockquote]:border-l-2 [&_blockquote]:border-[#0b57d0] [&_blockquote]:pl-3 [&_blockquote]:text-[#5f6368] [&_blockquote]:text-xs [&_blockquote]:my-2"
+                dangerouslySetInnerHTML={{ __html: selectedMessage.body }}
+              />
+            </div>
+          </aside>
+        )}
       </div>
     </div>
   );

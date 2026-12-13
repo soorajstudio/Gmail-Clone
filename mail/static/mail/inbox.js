@@ -854,7 +854,7 @@ function toggleMessengerMode(enable) {
 }
 
 let waActiveContact = null;
-let waExpandedIds = {};
+let waSelectedMsgId = null;
 let waChatFilter = "all";
 let waSentEmails = [];
 let waConversations = [];
@@ -955,6 +955,7 @@ function renderWhatsAppView(filterText = "") {
         <div class="wa-chat-list" id="wa-chat-list"></div>
       </aside>
       <section class="wa-right-pane ${!waActiveContact ? "mobile-hidden" : ""}" id="wa-right-pane"></section>
+      <aside class="wa-detail-pane" id="wa-detail-pane" style="display:none;"></aside>
     </div>
   `;
 
@@ -1041,7 +1042,7 @@ function renderWhatsAppList(filterText = "") {
 
 function openWhatsAppChat(conv) {
   waActiveContact = conv.contactEmail;
-  waExpandedIds = {};
+  waSelectedMsgId = null;
   conv.messages.forEach((m) => {
     if (!m.read && !m.isSentByMe) {
       m.read = true;
@@ -1083,27 +1084,18 @@ function renderWhatsAppRightPane() {
   const bubblesHtml = conv.messages
     .map((msg) => {
       const subj = msg.subject && msg.subject.length > 0 ? msg.subject : "(no subject)";
-      const isExpanded = !!waExpandedIds[msg.id];
+      const isSelected = waSelectedMsgId === msg.id;
       const bubbleClass = msg.isSentByMe ? "wa-bubble-out" : "wa-bubble-in";
       const wrapOpen = msg.isSentByMe ? `<div class="wa-bubble-out-wrap">` : `<div style="display:flex;justify-content:flex-start;">`;
-      const detailHtml = isExpanded
-        ? `<div style="margin-top:8px;padding-top:8px;border-top:1px solid ${msg.isSentByMe ? "#b4cdf8" : "#eceff1"};">
-            <div style="font-size:14px;line-height:1.5;">${msg.body}</div>
-            <div style="margin-top:6px;font-size:11px;opacity:0.75;display:flex;justify-content:space-between;gap:12px;">
-              <span>${msg.isSentByMe ? `To: ${(msg.recipients || []).join(", ")}` : `From: ${msg.sender}`}</span>
-              <span>${msg.timestamp}</span>
-            </div>
-          </div>`
-        : `<div style="margin-top:4px;font-size:11px;opacity:0.75;display:flex;justify-content:flex-end;gap:4px;">
-            <span>${readable_date(msg.timestamp)}</span>
-            ${msg.isSentByMe ? `<span style="color:#0b57d0;">✓✓</span>` : ""}
-          </div>`;
 
       return `
         ${wrapOpen}
-          <div class="${bubbleClass} wa-msg-bubble" data-msg-id="${msg.id}" style="cursor:pointer;">
+          <div class="${bubbleClass} wa-msg-bubble ${isSelected ? "active-bubble" : ""}" data-msg-id="${msg.id}" style="cursor:pointer;">
             <div style="font-size:14px;font-weight:500;">${subj}</div>
-            ${detailHtml}
+            <div style="margin-top:4px;font-size:11px;opacity:0.75;display:flex;justify-content:flex-end;gap:4px;">
+              <span>${readable_date(msg.timestamp)}</span>
+              ${msg.isSentByMe ? `<span style="color:#0b57d0;">✓✓</span>` : ""}
+            </div>
           </div>
         </div>
       `;
@@ -1152,10 +1144,12 @@ function renderWhatsAppRightPane() {
   document.querySelectorAll(".wa-msg-bubble").forEach((el) => {
     el.addEventListener("click", () => {
       const id = Number(el.dataset.msgId);
-      waExpandedIds[id] = !waExpandedIds[id];
+      waSelectedMsgId = waSelectedMsgId === id ? null : id;
       renderWhatsAppRightPane();
     });
   });
+
+  renderWhatsAppDetailPane(conv);
 
   document.querySelector("#wa-mobile-back")?.addEventListener("click", () => {
     waActiveContact = null;
@@ -1235,5 +1229,97 @@ function renderWhatsAppRightPane() {
           renderWhatsAppRightPane();
         }
       });
+  };
+}
+
+function renderWhatsAppDetailPane(conv) {
+  const detailPane = document.querySelector("#wa-detail-pane");
+  if (!detailPane) return;
+
+  const msg = conv?.messages.find((m) => m.id === waSelectedMsgId);
+  if (!msg) {
+    detailPane.style.display = "none";
+    detailPane.innerHTML = "";
+    return;
+  }
+
+  detailPane.style.display = "flex";
+  detailPane.classList.add("anim-mailchat-right");
+  const senderName = msg.username || msg.sender;
+  const subj = msg.subject && msg.subject.length > 0 ? msg.subject : "(no subject)";
+
+  detailPane.innerHTML = `
+    <div class="wa-pane-header">
+      <strong style="font-size:14px;">Email Details</strong>
+      <div style="display:flex;align-items:center;gap:4px;">
+        <button type="button" class="wa-icon-btn" id="wa-det-star" title="Star">
+          <i class="${msg.starred ? "fas" : "far"} fa-star" style="${msg.starred ? "color:#f4b400" : ""}"></i>
+        </button>
+        <button type="button" class="wa-icon-btn" id="wa-det-archive" title="Archive">
+          <span class="material-symbols-outlined">archive</span>
+        </button>
+        <button type="button" class="wa-icon-btn" id="wa-det-delete" title="Delete">
+          <span class="material-symbols-outlined">delete</span>
+        </button>
+        <button type="button" class="wa-icon-btn" id="wa-det-close" title="Close details">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+    </div>
+    <div class="wa-detail-body">
+      <h5 style="font-size:18px;font-weight:500;color:#1f1f1f;margin-bottom:16px;">${subj}</h5>
+      <div style="display:flex;align-items:center;gap:12px;padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid #eceff1;">
+        <span class="wa-avatar" style="width:40px;height:40px;font-size:16px;background:${calculateColor(msg.sender)}">${senderName.charAt(0).toUpperCase()}</span>
+        <div style="min-width:0;flex:1;">
+          <div style="font-weight:500;font-size:14px;color:#1f1f1f;">${senderName}</div>
+          <div style="font-size:12px;color:#5f6368;">From: ${msg.sender}</div>
+          <div style="font-size:12px;color:#5f6368;">To: ${(msg.recipients || []).join(", ")}</div>
+        </div>
+      </div>
+      <div style="font-size:12px;color:#5f6368;margin-bottom:14px;">${msg.timestamp}</div>
+      <div style="font-size:14px;line-height:1.6;color:#1f1f1f;">${msg.body}</div>
+    </div>
+  `;
+
+  document.querySelector("#wa-det-close").onclick = () => {
+    waSelectedMsgId = null;
+    renderWhatsAppRightPane();
+  };
+
+  document.querySelector("#wa-det-star").onclick = () => {
+    msg.starred = !msg.starred;
+    fetch(`/emails/${msg.id}`, {
+      method: "PUT",
+      body: JSON.stringify({ starred: msg.starred }),
+    });
+    buildWhatsAppConversations();
+    renderWhatsAppRightPane();
+  };
+
+  document.querySelector("#wa-det-archive").onclick = () => {
+    fetch(`/emails/${msg.id}`, {
+      method: "PUT",
+      body: JSON.stringify({ archived: true }),
+    });
+    cachedEmails = cachedEmails.filter((item) => item.id !== msg.id);
+    waSelectedMsgId = null;
+    buildWhatsAppConversations();
+    renderWhatsAppList(document.querySelector("#wa-search-inp")?.value || "");
+    renderWhatsAppRightPane();
+    custm_alert("Conversation archived");
+  };
+
+  document.querySelector("#wa-det-delete").onclick = () => {
+    fetch(`/emails/${msg.id}`, {
+      method: "PUT",
+      body: JSON.stringify({ deleted: true }),
+    });
+    cachedEmails = cachedEmails.filter((item) => item.id !== msg.id);
+    waSentEmails = waSentEmails.filter((item) => item.id !== msg.id);
+    waSelectedMsgId = null;
+    buildWhatsAppConversations();
+    renderWhatsAppList(document.querySelector("#wa-search-inp")?.value || "");
+    renderWhatsAppRightPane();
+    custm_alert("Conversation moved to Trash");
   };
 }

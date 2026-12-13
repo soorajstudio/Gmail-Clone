@@ -13,16 +13,16 @@
 
 ---
 
-## 📸 Preview
+## 📸 Hero Preview
 
 <p align="center">
-  <img src="images/multi-device.png" width="100%" alt="Gmail Clone Multi-Device Preview" />
+  <img src="docs/screenshots/gmail-desktop.png" width="100%" alt="Gmail Clone Desktop UI" />
 </p>
 
-## 🖼️ Mobile Snapshot
+## 🖼️ Mobile Responsive View
 
 <p align="center">
-  <img src="images/6%20Iphone.jpg" width="65%" alt="Gmail Clone Mobile Responsive View" />
+  <img src="docs/screenshots/gmail-mobile.png" width="38%" alt="Gmail Clone Mobile UI" />
 </p>
 
 ---

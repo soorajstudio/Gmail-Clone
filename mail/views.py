@@ -12,18 +12,32 @@ import operator
 from .models import User, Email
 
 
-def index(request):
+def _ensure_authenticated_user(request):
     if not request.user.is_authenticated:
         default_user = User.objects.first()
         if default_user is None:
             default_user = User.objects.create_user(
-                username="user@example.com",
-                email="user@example.com",
-                first_name="Demo",
-                last_name="User",
+                username="soorajms@gamil.com",
+                email="soorajms@gamil.com",
+                first_name="Sooraj",
+                last_name="M S",
             )
         login(request, default_user)
+    return request.user
+
+
+def index(request):
+    _ensure_authenticated_user(request)
     return render(request, "mail/inbox.html")
+
+
+def current_user(request):
+    user = _ensure_authenticated_user(request)
+    return JsonResponse({
+        "email": user.email,
+        "first_name": user.first_name,
+        "last_name": user.last_name,
+    })
 
 
 @csrf_exempt

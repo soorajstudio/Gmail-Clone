@@ -39,12 +39,55 @@
 
 ---
 
-## 🛠️ Tech Stack
+## 🛠️ Tech Stack & Languages Used
 
-- **Backend**: Django 3.1.4, Python, SQLite (`db.sqlite3`)
-- **Frontend**: Vanilla JavaScript (ES6+), HTML5, CSS3, Bootstrap 4.5, Material Symbols
-- **Rich Text Editor**: CKEditor 5 (Balloon)
-- **Production / Deployment**: Gunicorn, WhiteNoise
+### Languages
+- **Python 3.11** — Backend views, ORM models, URL routing, and auto-login logic (`mail/`, `project3/`, `manage.py`)
+- **JavaScript (ES6+)** — Single-page inbox rendering, Fetch API calls, History API routing, and compose modal (`mail/static/mail/inbox.js`)
+- **HTML5 / Django Templates** — Semantic markup and template inheritance (`mail/templates/`)
+- **CSS3** — Material 3 Gmail styling, Flexbox/Grid, and mobile responsiveness (`mail/static/mail/styles.css`)
+- **SQL (SQLite)** — Local relational database for users and emails (`db.sqlite3`)
+
+### Frameworks & Libraries
+- **Backend**: Django 3.1.4, Gunicorn, WhiteNoise
+- **Frontend**: Bootstrap 4.5, Material Symbols Outlined, CKEditor 5 (Balloon)
+
+---
+
+## 📁 Project Structure
+
+```text
+Gmail-Clone/
+├── docs/
+│   └── screenshots/
+│       ├── gmail-desktop.png
+│       └── gmail-mobile.png
+├── mail/                         # Main Django application
+│   ├── migrations/               # Database schema migrations
+│   ├── static/mail/
+│   │   ├── inbox.js              # SPA client-side logic & API calls
+│   │   └── styles.css            # Gmail desktop & mobile styles
+│   ├── templates/
+│   │   ├── 404.html
+│   │   └── mail/
+│   │       ├── inbox.html        # Inbox & floating compose modal
+│   │       └── layout.html       # Base Gmail shell (header, sidebar)
+│   ├── admin.py
+│   ├── apps.py
+│   ├── models.py                 # User & Email models
+│   ├── tests.py
+│   ├── urls.py                   # App & API routes
+│   └── views.py                  # Views & JSON endpoints
+├── project3/                     # Django project configuration
+│   ├── asgi.py
+│   ├── settings.py
+│   ├── urls.py
+│   └── wsgi.py
+├── db.sqlite3                    # Pre-seeded SQLite database
+├── manage.py                     # Django CLI entry point
+├── requirements.txt              # Python dependencies
+└── README.md
+```
 
 ---
 

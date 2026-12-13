@@ -11,6 +11,8 @@ const user_lastn = JSON.parse(
 let activeEditor = null;
 let currentMailbox = "inbox";
 let currentTab = "primary";
+let messengerMode = false;
+let cachedEmails = [];
 
 document.addEventListener("DOMContentLoaded", function () {
   history.replaceState({ mailbox: "inbox" }, "Default state", "#inbox");
@@ -101,6 +103,13 @@ document.addEventListener("DOMContentLoaded", function () {
     closeCompose();
     custm_alert("Draft discarded");
   });
+
+  const messengerBtn = document.querySelector("#messengerToggle");
+  if (messengerBtn) {
+    messengerBtn.addEventListener("click", () => {
+      toggleMessengerMode(true);
+    });
+  }
 
   // Load default inbox
   load_mailbox("inbox");
@@ -299,6 +308,9 @@ function load_mailbox(mailbox, query = "") {
     .then((emails) => {
       const listContainer = document.querySelector("#emails-list");
       listContainer.innerHTML = "";
+      if (Array.isArray(emails)) {
+        cachedEmails = emails;
+      }
 
       if (emails.error) {
         document.querySelector("#pagination-info").textContent = "0 of 0";
@@ -802,4 +814,397 @@ function calculateColor(email) {
     sum += email.charCodeAt(index);
   }
   return colors[sum % colors.length];
+}
+
+function toggleMessengerMode(enable) {
+  messengerMode = enable;
+  const header = document.querySelector(".gmail-header");
+  const workspace = document.querySelector(".gmail-workspace");
+  const waView = document.querySelector("#whatsapp-view");
+  const popupOverlay = document.querySelector("#wa-popup-overlay");
+
+  if (enable) {
+    header.style.display = "none";
+    workspace.style.display = "none";
+    waView.style.display = "flex";
+    renderWhatsAppView("");
+  } else {
+    waView.style.display = "none";
+    popupOverlay.style.display = "none";
+    header.style.display = "flex";
+    workspace.style.display = "flex";
+  }
+}
+
+let waActiveContact = null;
+let waExpandedIds = {};
+let waChatFilter = "all";
+let waSentEmails = [];
+let waConversations = [];
+
+function buildWhatsAppConversations() {
+  const map = new Map();
+  const seenIds = new Set();
+  const combined = [...cachedEmails, ...waSentEmails];
+
+  combined.forEach((em) => {
+    if (seenIds.has(em.id)) return;
+    seenIds.add(em.id);
+
+    const isSentByMe = em.sender === user_email;
+    let contactEmail = em.sender;
+    let contactName = em.username || em.sender;
+
+    if (isSentByMe) {
+      const other = (em.recipients || []).find((r) => r !== user_email);
+      contactEmail = other || user_email;
+      contactName = contactEmail;
+    }
+
+    if (!map.has(contactEmail)) {
+      map.set(contactEmail, {
+        contactEmail,
+        contactName,
+        messages: [],
+        unreadCount: 0,
+        hasStarred: false,
+      });
+    }
+
+    const group = map.get(contactEmail);
+    if (!isSentByMe && em.username) {
+      group.contactName = em.username;
+    }
+    group.messages.push(Object.assign({}, em, { isSentByMe }));
+    if (!em.read && !isSentByMe) group.unreadCount += 1;
+    if (em.starred) group.hasStarred = true;
+  });
+
+  const list = Array.from(map.values()).map((conv) => {
+    conv.messages.sort((a, b) => a.id - b.id);
+    conv.latest = conv.messages[conv.messages.length - 1];
+    return conv;
+  });
+
+  list.sort((a, b) => (b.latest?.id || 0) - (a.latest?.id || 0));
+  waConversations = list;
+}
+
+function renderWhatsAppView(filterText = "") {
+  const waView = document.querySelector("#whatsapp-view");
+  const myInitial = (user_firstn || user_email).charAt(0).toUpperCase();
+
+  waView.innerHTML = `
+    <div class="wa-top-strip"></div>
+    <div class="wa-shell">
+      <aside class="wa-left-pane ${waActiveContact ? "mobile-hidden" : ""}" id="wa-left-pane">
+        <div class="wa-pane-header">
+          <div class="wa-header-left">
+            <span class="wa-avatar" style="width:40px;height:40px;font-size:15px;background:${calculateColor(user_email)}">${myInitial}</span>
+            <strong style="font-size:15px;">MailChat</strong>
+          </div>
+          <div style="display:flex;align-items:center;gap:4px;">
+            <button type="button" class="wa-icon-btn" id="wa-back-to-gmail" title="Expand back to Gmail UI">
+              <span class="material-symbols-outlined">open_in_full</span>
+            </button>
+            <button type="button" class="wa-icon-btn" title="More">
+              <span class="material-symbols-outlined">more_vert</span>
+            </button>
+          </div>
+        </div>
+        <div class="wa-search-wrap">
+          <div class="wa-search-box">
+            <span class="material-symbols-outlined" style="font-size:18px;color:#444746;">search</span>
+            <input type="text" id="wa-search-inp" value="${filterText.replace(/"/g, "&quot;")}" placeholder="Search mail chats">
+          </div>
+          <div class="wa-chips">
+            <button type="button" class="wa-chip ${waChatFilter === "all" ? "active" : ""}" data-filter="all">All</button>
+            <button type="button" class="wa-chip ${waChatFilter === "unread" ? "active" : ""}" data-filter="unread">Unread</button>
+            <button type="button" class="wa-chip ${waChatFilter === "starred" ? "active" : ""}" data-filter="starred">Starred</button>
+          </div>
+        </div>
+        <div class="wa-chat-list" id="wa-chat-list"></div>
+      </aside>
+      <section class="wa-right-pane ${!waActiveContact ? "mobile-hidden" : ""}" id="wa-right-pane"></section>
+    </div>
+  `;
+
+  document.querySelector("#wa-back-to-gmail").addEventListener("click", () => {
+    waActiveContact = null;
+    toggleMessengerMode(false);
+  });
+
+  document.querySelectorAll(".wa-chip").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      waChatFilter = chip.dataset.filter;
+      document.querySelectorAll(".wa-chip").forEach((c) => c.classList.remove("active"));
+      chip.classList.add("active");
+      renderWhatsAppList(document.querySelector("#wa-search-inp")?.value || "");
+    });
+  });
+
+  document.querySelector("#wa-search-inp").addEventListener("input", (e) => {
+    renderWhatsAppList(e.target.value);
+  });
+
+  buildWhatsAppConversations();
+  renderWhatsAppList(filterText);
+  renderWhatsAppRightPane();
+
+  fetch("/emails/sent")
+    .then((r) => r.json())
+    .then((sent) => {
+      if (Array.isArray(sent)) {
+        waSentEmails = sent;
+        buildWhatsAppConversations();
+        renderWhatsAppList(document.querySelector("#wa-search-inp")?.value || "");
+        renderWhatsAppRightPane();
+      }
+    });
+}
+
+function renderWhatsAppList(filterText = "") {
+  const listEl = document.querySelector("#wa-chat-list");
+  if (!listEl) return;
+  const q = filterText.trim().toLowerCase();
+  const filtered = waConversations.filter((conv) => {
+    if (waChatFilter === "unread" && conv.unreadCount === 0) return false;
+    if (waChatFilter === "starred" && !conv.hasStarred) return false;
+    if (!q) return true;
+    return (
+      conv.contactName.toLowerCase().includes(q) ||
+      conv.contactEmail.toLowerCase().includes(q) ||
+      conv.messages.some((m) => (m.subject || "").toLowerCase().includes(q))
+    );
+  });
+
+  if (filtered.length === 0) {
+    listEl.innerHTML = `<div class="text-center text-muted py-5">No chats found.</div>`;
+    return;
+  }
+
+  listEl.innerHTML = "";
+  filtered.forEach((conv) => {
+    const latest = conv.latest;
+    const subj = latest?.subject && latest.subject.length > 0 ? latest.subject : "(no subject)";
+    const preview = latest?.isSentByMe ? `You: ${subj}` : subj;
+    const row = document.createElement("div");
+    row.className = `wa-chat-row ${waActiveContact === conv.contactEmail ? "selected" : ""}`;
+    row.innerHTML = `
+      <span class="wa-avatar" style="background:${calculateColor(conv.contactEmail)}">${conv.contactName.charAt(0).toUpperCase()}</span>
+      <div class="wa-chat-meta">
+        <div class="wa-chat-top">
+          <span class="wa-chat-name">${conv.contactName}</span>
+          <span class="wa-chat-time ${conv.unreadCount > 0 ? "unread" : ""}">${readable_date(latest?.timestamp || "")}</span>
+        </div>
+        <div class="wa-chat-bottom">
+          <span class="wa-chat-subject" style="color:${conv.unreadCount > 0 ? "#1f1f1f" : "#5f6368"};font-weight:${conv.unreadCount > 0 ? "500" : "400"}">
+            ${latest?.isSentByMe || conv.unreadCount === 0 ? `<span style="color:#0b57d0;margin-right:3px;">✓✓</span>` : ""}${preview}
+          </span>
+          ${conv.unreadCount > 0 ? `<span class="wa-unread-dot">${conv.unreadCount}</span>` : ""}
+        </div>
+      </div>
+    `;
+    row.addEventListener("click", () => openWhatsAppChat(conv));
+    listEl.appendChild(row);
+  });
+}
+
+function openWhatsAppChat(conv) {
+  waActiveContact = conv.contactEmail;
+  waExpandedIds = {};
+  conv.messages.forEach((m) => {
+    if (!m.read && !m.isSentByMe) {
+      m.read = true;
+      const cached = cachedEmails.find((c) => c.id === m.id);
+      if (cached) cached.read = true;
+      fetch(`/emails/${m.id}`, {
+        method: "PUT",
+        body: JSON.stringify({ read: true }),
+      });
+    }
+  });
+  buildWhatsAppConversations();
+  document.querySelector("#wa-left-pane")?.classList.add("mobile-hidden");
+  document.querySelector("#wa-right-pane")?.classList.remove("mobile-hidden");
+  renderWhatsAppList(document.querySelector("#wa-search-inp")?.value || "");
+  renderWhatsAppRightPane();
+}
+
+function renderWhatsAppRightPane() {
+  const rightPane = document.querySelector("#wa-right-pane");
+  if (!rightPane) return;
+
+  const conv = waConversations.find((c) => c.contactEmail === waActiveContact);
+  if (!conv) {
+    rightPane.innerHTML = `
+      <div class="wa-empty-right">
+        <div style="width:76px;height:76px;border-radius:50%;background:#c2e7ff;color:#001d35;display:flex;align-items:center;justify-content:center;margin-bottom:20px;">
+          <span class="material-symbols-outlined" style="font-size:38px;">chat</span>
+        </div>
+        <h2 style="font-size:28px;font-weight:300;color:#1f1f1f;margin:0;">MailChat</h2>
+        <p style="font-size:14px;color:#5f6368;max-width:420px;margin-top:10px;">
+          Read and reply to your emails in a fast, conversational layout. Click any account on the left to view all messages and replies.
+        </p>
+      </div>
+    `;
+    return;
+  }
+
+  const bubblesHtml = conv.messages
+    .map((msg) => {
+      const subj = msg.subject && msg.subject.length > 0 ? msg.subject : "(no subject)";
+      const isExpanded = !!waExpandedIds[msg.id];
+      const bubbleClass = msg.isSentByMe ? "wa-bubble-out" : "wa-bubble-in";
+      const wrapOpen = msg.isSentByMe ? `<div class="wa-bubble-out-wrap">` : `<div style="display:flex;justify-content:flex-start;">`;
+      const detailHtml = isExpanded
+        ? `<div style="margin-top:8px;padding-top:8px;border-top:1px solid ${msg.isSentByMe ? "#b4cdf8" : "#eceff1"};">
+            <div style="font-size:14px;line-height:1.5;">${msg.body}</div>
+            <div style="margin-top:6px;font-size:11px;opacity:0.75;display:flex;justify-content:space-between;gap:12px;">
+              <span>${msg.isSentByMe ? `To: ${(msg.recipients || []).join(", ")}` : `From: ${msg.sender}`}</span>
+              <span>${msg.timestamp}</span>
+            </div>
+          </div>`
+        : `<div style="margin-top:4px;font-size:11px;opacity:0.75;display:flex;justify-content:flex-end;gap:4px;">
+            <span>${readable_date(msg.timestamp)}</span>
+            ${msg.isSentByMe ? `<span style="color:#0b57d0;">✓✓</span>` : ""}
+          </div>`;
+
+      return `
+        ${wrapOpen}
+          <div class="${bubbleClass} wa-msg-bubble" data-msg-id="${msg.id}" style="cursor:pointer;">
+            <div style="font-size:14px;font-weight:500;">${subj}</div>
+            ${detailHtml}
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+
+  const latest = conv.latest;
+  rightPane.innerHTML = `
+    <div class="wa-pane-header">
+      <div class="wa-header-left">
+        <button type="button" class="wa-icon-btn d-md-none" id="wa-mobile-back" title="Back">
+          <span class="material-symbols-outlined">arrow_back</span>
+        </button>
+        <span class="wa-avatar" style="width:40px;height:40px;font-size:16px;background:${calculateColor(conv.contactEmail)}">${conv.contactName.charAt(0).toUpperCase()}</span>
+        <div style="min-width:0;">
+          <div style="font-weight:500;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${conv.contactName}</div>
+          <div style="font-size:12px;color:#5f6368;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${conv.contactEmail} • ${conv.messages.length} ${conv.messages.length === 1 ? "message" : "messages"}</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:4px;">
+        <button type="button" class="wa-icon-btn" id="wa-chat-star" title="Star latest">
+          <i class="${conv.hasStarred ? "fas" : "far"} fa-star" style="${conv.hasStarred ? "color:#f4b400" : ""}"></i>
+        </button>
+        <button type="button" class="wa-icon-btn" id="wa-chat-archive" title="Archive latest">
+          <span class="material-symbols-outlined">archive</span>
+        </button>
+        <button type="button" class="wa-icon-btn" id="wa-chat-delete" title="Delete latest">
+          <span class="material-symbols-outlined">delete</span>
+        </button>
+        <button type="button" class="wa-icon-btn" id="wa-chat-expand" title="Expand back to Gmail UI">
+          <span class="material-symbols-outlined">open_in_full</span>
+        </button>
+      </div>
+    </div>
+    <div class="wa-wallpaper" id="wa-messages-area">
+      ${bubblesHtml}
+    </div>
+    <form class="wa-composer-bar" id="wa-popup-reply-form">
+      <input type="text" id="wa-reply-input" placeholder="Type a reply to ${conv.contactName}">
+      <button type="submit" class="wa-send-circle" title="Send reply">
+        <span class="material-symbols-outlined" style="font-size:18px;">send</span>
+      </button>
+    </form>
+  `;
+
+  document.querySelectorAll(".wa-msg-bubble").forEach((el) => {
+    el.addEventListener("click", () => {
+      const id = Number(el.dataset.msgId);
+      waExpandedIds[id] = !waExpandedIds[id];
+      renderWhatsAppRightPane();
+    });
+  });
+
+  document.querySelector("#wa-mobile-back")?.addEventListener("click", () => {
+    waActiveContact = null;
+    document.querySelector("#wa-left-pane")?.classList.remove("mobile-hidden");
+    document.querySelector("#wa-right-pane")?.classList.add("mobile-hidden");
+  });
+
+  document.querySelector("#wa-chat-expand").addEventListener("click", () => {
+    waActiveContact = null;
+    toggleMessengerMode(false);
+  });
+
+  document.querySelector("#wa-chat-star").addEventListener("click", () => {
+    if (!latest) return;
+    latest.starred = !latest.starred;
+    fetch(`/emails/${latest.id}`, {
+      method: "PUT",
+      body: JSON.stringify({ starred: latest.starred }),
+    });
+    buildWhatsAppConversations();
+    renderWhatsAppRightPane();
+  });
+
+  document.querySelector("#wa-chat-archive").addEventListener("click", () => {
+    if (!latest) return;
+    fetch(`/emails/${latest.id}`, {
+      method: "PUT",
+      body: JSON.stringify({ archived: true }),
+    });
+    cachedEmails = cachedEmails.filter((item) => item.id !== latest.id);
+    waActiveContact = null;
+    buildWhatsAppConversations();
+    renderWhatsAppList(document.querySelector("#wa-search-inp")?.value || "");
+    renderWhatsAppRightPane();
+    custm_alert("Conversation archived");
+  });
+
+  document.querySelector("#wa-chat-delete").addEventListener("click", () => {
+    if (!latest) return;
+    fetch(`/emails/${latest.id}`, {
+      method: "PUT",
+      body: JSON.stringify({ deleted: true }),
+    });
+    cachedEmails = cachedEmails.filter((item) => item.id !== latest.id);
+    waSentEmails = waSentEmails.filter((item) => item.id !== latest.id);
+    waActiveContact = null;
+    buildWhatsAppConversations();
+    renderWhatsAppList(document.querySelector("#wa-search-inp")?.value || "");
+    renderWhatsAppRightPane();
+    custm_alert("Conversation moved to Trash");
+  });
+
+  document.querySelector("#wa-popup-reply-form").onsubmit = (e) => {
+    e.preventDefault();
+    const msg = document.querySelector("#wa-reply-input").value.trim();
+    if (!msg) return;
+    const baseSubj = latest?.subject || "";
+    const replySubj = baseSubj.startsWith("Re:") ? baseSubj : `Re: ${baseSubj}`;
+    fetch("/emails", {
+      method: "POST",
+      body: JSON.stringify({
+        recipients: conv.contactEmail,
+        subject: replySubj,
+        body: `<p>${msg}</p>`,
+      }),
+    })
+      .then((r) => r.json())
+      .then((res) => {
+        custm_alert(res.error ? res.error : `Reply sent to ${conv.contactName}`);
+        return fetch("/emails/sent").then((r) => r.json());
+      })
+      .then((sent) => {
+        if (Array.isArray(sent)) {
+          waSentEmails = sent;
+          buildWhatsAppConversations();
+          renderWhatsAppList(document.querySelector("#wa-search-inp")?.value || "");
+          renderWhatsAppRightPane();
+        }
+      });
+  };
 }

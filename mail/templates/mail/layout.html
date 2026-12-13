@@ -29,6 +29,9 @@
           <a class="gmail-brand" href="#inbox" onclick="load_mailbox('inbox'); return false;">
             <img src="https://ssl.gstatic.com/ui/v1/icons/mail/rfr/logo_gmail_lockup_default_1x_r2.png" srcset="https://ssl.gstatic.com/ui/v1/icons/mail/rfr/logo_gmail_lockup_default_1x_r2.png 1x, https://ssl.gstatic.com/ui/v1/icons/mail/rfr/logo_gmail_lockup_default_2x_r2.png 2x" alt="Gmail" height="40">
           </a>
+          <button type="button" id="messengerToggle" class="gmail-icon-btn" title="Switch to MailChat view">
+            <span class="material-symbols-outlined">compress</span>
+          </button>
         </div>
 
         <form class="srch-form" role="search">
@@ -121,6 +124,10 @@
           </div>
         </main>
       </div>
+
+      <!-- WhatsApp Messenger Mode Container -->
+      <div id="whatsapp-view" style="display: none;"></div>
+      <div id="wa-popup-overlay" style="display: none;"></div>
 
       <!-- Bottom-left Gmail Toast -->
       <div class="toast gmail-toast hideToast" id="myToast">

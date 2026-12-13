@@ -5,9 +5,11 @@ import Sidebar from "./components/Sidebar";
 import EmailList from "./components/EmailList";
 import EmailDetail from "./components/EmailDetail";
 import ComposeModal from "./components/ComposeModal";
+import WhatsAppView from "./components/WhatsAppView";
 
 export default function App() {
   const [user, setUser] = useState(null);
+  const [messengerMode, setMessengerMode] = useState(false);
   const [mailbox, setMailbox] = useState("inbox");
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState("primary");
@@ -206,11 +208,67 @@ export default function App() {
     showToast(`${ids.length} conversation(s) updated`);
   };
 
+  const handleQuickReply = async (email, replyBody) => {
+    const subj = email.subject?.startsWith("Re:")
+      ? email.subject
+      : `Re: ${email.subject || ""}`;
+    try {
+      const res = await fetch("/emails", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          recipients: email.sender,
+          subject: subj,
+          body: `<p>${replyBody}</p>`,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || data.error) {
+        showToast(data.error || "Failed to send reply.");
+      } else {
+        showToast(`Reply sent to ${email.username || email.sender}`);
+      }
+    } catch {
+      showToast("Network error while sending reply.");
+    }
+  };
+
+  if (messengerMode) {
+    return (
+      <>
+        <WhatsAppView
+          emails={emails}
+          user={user}
+          onExitMessenger={() => setMessengerMode(false)}
+          onOpenAndMarkRead={(em) => handleToggleRead(em, true)}
+          onToggleStar={handleToggleStar}
+          onArchive={handleArchive}
+          onDelete={handleDelete}
+          onQuickReply={handleQuickReply}
+        />
+        {toastMsg && (
+          <div className="fixed bottom-6 left-6 z-50 bg-[#202124] text-white text-sm px-4 py-3 rounded shadow-lg flex items-center gap-4 min-w-[240px]">
+            <span className="flex-1">{toastMsg}</span>
+            <button
+              type="button"
+              onClick={() => setToastMsg("")}
+              className="text-gray-300 hover:text-white cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+      </>
+    );
+  }
+
   return (
     <div className="h-screen flex flex-col bg-[#f6f8fc] overflow-hidden">
       <Header
         user={user}
         searchQuery={searchQuery}
+        messengerMode={messengerMode}
+        onToggleMessengerMode={() => setMessengerMode((prev) => !prev)}
         onSearchSubmit={handleSearch}
         onToggleSidebar={() => {
           if (window.innerWidth < 768) {

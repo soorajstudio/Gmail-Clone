@@ -1,10 +1,12 @@
 import { useState, useRef, useEffect } from "react";
-import { Menu, Search, SlidersHorizontal, HelpCircle, Settings, Grip, X } from "lucide-react";
+import { Menu, Search, SlidersHorizontal, HelpCircle, Settings, Grip, X, Minimize2, Maximize2 } from "lucide-react";
 import { getAvatarColor } from "../utils/emailHelpers";
 
 export default function Header({
   user,
   searchQuery,
+  messengerMode,
+  onToggleMessengerMode,
   onSearchSubmit,
   onToggleSidebar,
   onLogoClick,
@@ -61,6 +63,22 @@ export default function Header({
             alt="Gmail"
             className="h-7 md:h-10 w-auto"
           />
+        </button>
+        <button
+          type="button"
+          onClick={onToggleMessengerMode}
+          className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+            messengerMode
+              ? "bg-[#25D366]/20 text-[#008069]"
+              : "text-[#444746] hover:bg-black/[0.06]"
+          }`}
+          title={messengerMode ? "Expand back to Gmail" : "Switch to MailChat view"}
+        >
+          {messengerMode ? (
+            <Maximize2 className="w-4 h-4" />
+          ) : (
+            <Minimize2 className="w-4 h-4" />
+          )}
         </button>
       </div>
 

@@ -845,7 +845,15 @@ let waConversations = [];
 function buildWhatsAppConversations() {
   const map = new Map();
   const seenIds = new Set();
+  const nameToEmail = {};
+  const myName = `${user_firstn || ""} ${user_lastn || ""}`.trim().toLowerCase();
   const combined = [...cachedEmails, ...waSentEmails];
+
+  combined.forEach((em) => {
+    if (em.sender && em.sender !== user_email && em.username) {
+      nameToEmail[em.username.trim().toLowerCase()] = em.sender;
+    }
+  });
 
   combined.forEach((em) => {
     if (seenIds.has(em.id)) return;
@@ -856,13 +864,17 @@ function buildWhatsAppConversations() {
     let contactName = em.username || em.sender;
 
     if (isSentByMe) {
-      const other = (em.recipients || []).find((r) => r !== user_email);
-      contactEmail = other || user_email;
-      contactName = contactEmail;
+      const other = (em.recipients || []).find(
+        (r) => r !== user_email && r.trim().toLowerCase() !== myName
+      );
+      const rawOther = other || user_email;
+      contactEmail = nameToEmail[rawOther.trim().toLowerCase()] || rawOther;
+      contactName = rawOther;
     }
 
-    if (!map.has(contactEmail)) {
-      map.set(contactEmail, {
+    const key = contactEmail.trim().toLowerCase();
+    if (!map.has(key)) {
+      map.set(key, {
         contactEmail,
         contactName,
         messages: [],
@@ -871,7 +883,7 @@ function buildWhatsAppConversations() {
       });
     }
 
-    const group = map.get(contactEmail);
+    const group = map.get(key);
     if (!isSentByMe && em.username) {
       group.contactName = em.username;
     }

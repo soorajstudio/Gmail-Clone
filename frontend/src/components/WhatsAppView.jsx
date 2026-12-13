@@ -57,13 +57,23 @@ export default function WhatsAppView({
     loadSent();
   }, []);
 
-  // Group all inbox + sent emails by the other party's email address
+  // Group all inbox + sent emails by the other party's account
   const conversations = useMemo(() => {
     const myEmail = user?.email || "";
+    const myName = `${user?.first_name || ""} ${user?.last_name || ""}`.trim().toLowerCase();
     const map = new Map();
     const seenIds = new Set();
+    const nameToEmail = {};
 
     const combined = [...emails, ...sentEmails];
+
+    // First pass: map display names (e.g. "Priya Sharma") -> email ("priya.sharma@notion.so")
+    combined.forEach((em) => {
+      if (em.sender && em.sender !== myEmail && em.username) {
+        nameToEmail[em.username.trim().toLowerCase()] = em.sender;
+      }
+    });
+
     combined.forEach((em) => {
       if (seenIds.has(em.id)) return;
       seenIds.add(em.id);
@@ -73,13 +83,17 @@ export default function WhatsAppView({
       let contactName = em.username || em.sender;
 
       if (isSentByMe) {
-        const other = (em.recipients || []).find((r) => r !== myEmail);
-        contactEmail = other || myEmail;
-        contactName = contactEmail;
+        const other = (em.recipients || []).find(
+          (r) => r !== myEmail && r.trim().toLowerCase() !== myName
+        );
+        const rawOther = other || myEmail;
+        contactEmail = nameToEmail[rawOther.trim().toLowerCase()] || rawOther;
+        contactName = rawOther;
       }
 
-      if (!map.has(contactEmail)) {
-        map.set(contactEmail, {
+      const key = contactEmail.trim().toLowerCase();
+      if (!map.has(key)) {
+        map.set(key, {
           contactEmail,
           contactName,
           messages: [],
@@ -88,7 +102,7 @@ export default function WhatsAppView({
         });
       }
 
-      const group = map.get(contactEmail);
+      const group = map.get(key);
       // Prefer a real display name from incoming messages over raw email address
       if (!isSentByMe && em.username) {
         group.contactName = em.username;
